@@ -1,0 +1,77 @@
+@startuml event-storming
+title Event Storming (упрощённо) — ключевые потоки между доменами
+
+skinparam rectangle {
+  BackgroundColor<<Command>> #6FA8DC
+  BackgroundColor<<Event>> #F6B26B
+  BackgroundColor<<Aggregate>> #FFD966
+  BackgroundColor<<Policy>> #B4A7D6
+  BackgroundColor<<ExternalSystem>> #EA9999
+  FontColor White
+  FontColor<<Aggregate>> Black
+}
+
+' ==== Patient Care ====
+rectangle "Зарегистрировать\nпациента" <<Command>> as C1
+rectangle "Patient" <<Aggregate>> as AGG1
+rectangle "Пациент\nзарегистрирован" <<Event>> as E1
+
+rectangle "Провести\nисследование" <<Command>> as C2
+rectangle "MedicalExamination" <<Aggregate>> as AGG2
+rectangle "Исследование\nпройдено" <<Event>> as E2
+
+C1 --> AGG1
+AGG1 --> E1
+C2 --> AGG2
+AGG2 --> E2
+
+' ==== Policy: после исследования -> ИИ ====
+rectangle "Policy: отправить\nна ИИ-анализ" <<Policy>> as P1
+E2 --> P1
+rectangle "Запросить\nИИ-заключение" <<Command>> as C3
+P1 --> C3
+
+rectangle "AIDiagnosisRequest" <<Aggregate>> as AGG3
+rectangle "ИИ-заключение\nсформировано" <<Event>> as E3
+C3 --> AGG3
+AGG3 --> E3
+
+' ==== Fintech ====
+rectangle "Policy: выставить\nсчёт после приёма" <<Policy>> as P2
+E1 --> P2
+rectangle "Открыть счёт\nпациента" <<Command>> as C4
+P2 --> C4
+rectangle "Invoice" <<Aggregate>> as AGG4
+rectangle "Счёт\nвыставлен" <<Event>> as E4
+C4 --> AGG4
+AGG4 --> E4
+
+rectangle "Оформить\nкредитный договор" <<Command>> as C5
+rectangle "CreditAgreement" <<Aggregate>> as AGG5
+rectangle "Кредитный договор\nсоздан" <<Event>> as E5
+C5 --> AGG5
+AGG5 --> E5
+
+' ==== Partner integration ====
+rectangle "Внешняя телеметрия\n(вендор оборудования)" <<ExternalSystem>> as EXT1
+rectangle "Зарегистрировать\nпоказания устройства" <<Command>> as C6
+rectangle "DeviceTelemetry" <<Aggregate>> as AGG6
+rectangle "Показания\nустройства получены" <<Event>> as E6
+EXT1 --> C6
+C6 --> AGG6
+AGG6 --> E6
+
+' ==== Data Platform подписки ====
+rectangle "Витрина данных:\nread-model обновлён" <<Event>> as E7
+E1 ..> E7 : подписка (обезличенно)
+E4 ..> E7 : подписка
+E5 ..> E7 : подписка
+E3 ..> E7 : подписка (только метрика, не диагноз)
+
+note right of E7
+  Data Platform подписывается
+  на события, но НЕ на сырые
+  мед. карты/истории болезни.
+end note
+
+@enduml

@@ -1,0 +1,23 @@
+@startgantt
+title Роадмап трансформации «Будущее 2.0»
+
+Project starts 2026-08-01
+
+-- Этап 1: Пилот (0-6 мес.) --
+[Выбор пилотных доменов] lasts 1 month
+[Schema Registry + DLQ + принципы событий] lasts 2 months
+[Data Product Owner в пилотных доменах] lasts 1 month
+[Self-service portal v0 (пилотные метрики)] lasts 3 months
+
+-- Этап 2: Масштабирование (6-18 мес.) --
+[Расширение на критические домены] lasts 4 months
+[Потоковые витрины / near-real-time] lasts 5 months
+[Формализация ACL для Camel/DWH] lasts 3 months
+[Онбординг внешних партнёров] lasts 4 months
+
+-- Этап 3: Целевое состояние (18-36 мес.) --
+[Отказ от синхронных интеграций на критическом пути] lasts 6 months
+[Доменная аналитика на потоках] lasts 8 months
+[Масштабирование на новые регионы/продукты] lasts 10 months
+
+@endgantt

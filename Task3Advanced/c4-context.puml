@@ -1,0 +1,38 @@
+@startuml c4-context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Целевая архитектура «Будущее 2.0» — System Context (горизонт 3 года)
+
+Person(operator, "Оператор клиники", "Ведёт приём, вносит мед. данные")
+Person(analyst, "Бизнес-аналитик / владелец домена", "Строит отчёты, следит за показателями домена")
+Person(patient, "Пациент / клиент", "Медицинские и финансовые услуги через приложения")
+
+System_Boundary(f20, "Будущее 2.0") {
+  System(clinic_domain, "Домен «Клиники»", "Мед. карты, приём, расписания, EHR")
+  System(fintech_domain, "Домен «Финтех»", "Счета, кредиты, платежи, банковская лицензия")
+  System(ai_domain, "Домен «ИИ-сервисы»", "Диагностика и рекомендации по мед. данным")
+  System(dp_domain, "Data Platform / витрина данных", "Самообслуживание, отчёты, событийные потоки")
+  System(legacy, "Legacy: DWH + ESB (Camel)", "Мост совместимости на время миграции")
+}
+
+System_Ext(pharma, "Партнёры-фармкомпании", "Новые интеграции по поставкам/данным")
+System_Ext(device_vendor, "Производитель электроники", "Телеметрия медоборудования")
+System_Ext(regulator, "Регулятор (ЦБ/минздрав)", "Требования по хранению и отчётности")
+
+Rel(operator, clinic_domain, "Вносит данные приёма")
+Rel(patient, fintech_domain, "Платежи, кредиты")
+Rel(patient, clinic_domain, "Запись, история болезни")
+Rel(clinic_domain, ai_domain, "События: пройдено исследование", "async, events")
+Rel(clinic_domain, dp_domain, "Обезличенные бизнес-события", "async, events")
+Rel(fintech_domain, dp_domain, "Финансовые события", "async, events")
+Rel(ai_domain, dp_domain, "Метрики моделей, использование", "async, events")
+Rel(pharma, fintech_domain, "Взаиморасчёты", "API/события")
+Rel(device_vendor, clinic_domain, "Телеметрия устройств", "события")
+Rel(dp_domain, analyst, "Самообслуживание: отчёты, срезы")
+Rel(legacy, clinic_domain, "Постепенная миграция данных")
+Rel(legacy, fintech_domain, "Постепенная миграция данных")
+Rel(clinic_domain, regulator, "Комплаенс-отчётность")
+Rel(fintech_domain, regulator, "Комплаенс-отчётность")
+
+SHOW_LEGEND()
+@enduml

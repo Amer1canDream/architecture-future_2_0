@@ -1,0 +1,29 @@
+@startuml c4-component
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Self-Service Portal — Component view
+
+Person(analyst, "Бизнес-аналитик")
+
+Container_Boundary(portal, "Self-Service Portal") {
+  Component(auth, "Auth/AuthZ Component", "OIDC + RBAC/ABAC", "Проверка ролей и доменной принадлежности пользователя")
+  Component(query_builder, "Report/Query Builder", "UI + SQL-generator", "Конструктор отчётов без написания SQL")
+  Component(semantic_layer, "Semantic Layer", "metrics-as-code (напр. dbt semantic layer)", "Единые определения метрик по доменам")
+  Component(access_gateway, "Data Access Gateway", "Trino/ClickHouse connector", "Единая точка доступа к lakehouse с учётом прав")
+  Component(export_svc, "Export Service", "CSV/XLSX/API", "Выгрузка отчётов")
+}
+
+ContainerDb(lakehouse, "Lakehouse", "Object Storage + ClickHouse/Trino")
+Container(catalog, "Data Catalog", "OpenMetadata/аналог")
+
+Rel(analyst, auth, "Логинится")
+Rel(analyst, query_builder, "Собирает отчёт")
+Rel(query_builder, semantic_layer, "Использует общие метрики")
+Rel(query_builder, access_gateway, "Отправляет запрос")
+Rel(access_gateway, auth, "Проверяет права по домену/роли")
+Rel(access_gateway, lakehouse, "Выполняет запрос")
+Rel(access_gateway, catalog, "Проверяет описание/владельца датасета")
+Rel(query_builder, export_svc, "Экспорт результата")
+
+SHOW_LEGEND()
+@enduml

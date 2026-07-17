@@ -1,0 +1,87 @@
+name: Terraform Dev
+
+on:
+  pull_request:
+    paths:
+      - "Task2Advanced/**"
+  push:
+    branches: [main]
+    paths:
+      - "Task2Advanced/**"
+  workflow_dispatch: {}
+
+# Не даём двум пайплайнам одновременно менять один и тот же state
+concurrency:
+  group: terraform-dev
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: Task2Advanced/envs/dev
+
+env:
+  TF_VAR_yc_token:     ${{ secrets.YC_TOKEN }}
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  plan:
+    name: init + plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.5"
+
+      - name: Terraform Init (remote backend в Object Storage)
+        run: |
+          terraform init \
+            -backend-config="backend-dev.hcl" \
+            -backend-config="access_key=${{ secrets.YC_S3_ACCESS_KEY }}" \
+            -backend-config="secret_key=${{ secrets.YC_S3_SECRET_KEY }}"
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        run: terraform plan -var-file=dev.tfvars -out=tfplan
+
+      # План сохраняется как артефакт, а не применяется автоматически на PR —
+      # apply делаем отдельным джобом с ручным подтверждением через environment.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-dev
+          path: Task2Advanced/envs/dev/tfplan
+          retention-days: 5
+
+  apply:
+    name: apply (manual approval)
+    needs: plan
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # environment с настроенным required reviewer в GitHub — apply ждёт
+    # подтверждения человека, прежде чем запустится
+    environment:
+      name: dev-approval
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.5"
+
+      - name: Terraform Init
+        run: |
+          terraform init \
+            -backend-config="backend-dev.hcl" \
+            -backend-config="access_key=${{ secrets.YC_S3_ACCESS_KEY }}" \
+            -backend-config="secret_key=${{ secrets.YC_S3_SECRET_KEY }}"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-dev
+          path: Task2Advanced/envs/dev
+
+      - name: Terraform Apply
+        run: terraform apply tfplan

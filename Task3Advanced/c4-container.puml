@@ -1,0 +1,62 @@
+@startuml c4-container
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Целевая архитектура — Container view (через 3 года)
+
+Person(analyst, "Бизнес-аналитик")
+Person(operator, "Оператор клиники")
+
+System_Boundary(clinic, "Домен «Клиники»") {
+  Container(ehr_svc, "EHR Service", "Java/Kotlin", "Мед. карты, приём, расписания. Владелец данных пациентов")
+  Container(clinic_ui, "Клиентский интерфейс (новый)", "React/Web", "Замена PowerBuilder-интерфейса")
+  ContainerDb(clinic_db, "Clinic DB", "PostgreSQL", "Операционные данные домена")
+}
+
+System_Boundary(fintech, "Домен «Финтех»") {
+  Container(fintech_svc, "Fintech Services", "Go/Java", "Счета, кредиты, платежи")
+  ContainerDb(fintech_db, "Fintech DB", "PostgreSQL", "Операционные данные домена")
+}
+
+System_Boundary(ai, "Домен «ИИ-сервисы»") {
+  Container(ai_svc, "AI Inference Service", "Python", "Диагностика, рекомендации")
+  ContainerDb(ai_store, "Feature/Model Store", "Object Storage + Feast", "Фичи и версии моделей")
+}
+
+System_Boundary(platform, "Событийная платформа") {
+  Container(broker, "Event Broker", "Kafka / YDB Streams", "Каталог схем, DLQ, at-least-once доставка")
+  Container(schema_registry, "Schema Registry", "Confluent/Apicurio-совместимый", "Версионирование контрактов событий")
+  Container(acl, "Anti-Corruption Layer", "Camel routes (сужающиеся)", "Мост к legacy DWH/ESB на время миграции")
+}
+
+System_Boundary(dp, "Data Platform / витрина данных") {
+  Container(ingestion, "Stream Ingestion", "Kafka Connect / Debezium", "Забор событий в аналитическое хранилище")
+  ContainerDb(lakehouse, "Lakehouse", "Object Storage + ClickHouse/Trino", "Аналитические данные без мед. карт")
+  Container(self_service, "Self-Service Portal", "Web BI (Superset/аналог)", "Конструктор отчётов, ролевой доступ")
+  Container(catalog, "Data Catalog", "OpenMetadata/аналог", "Каталог источников, владельцы, SLA")
+}
+
+System_Boundary(legacy, "Legacy (сокращается)") {
+  ContainerDb(dwh, "DWH", "MS SQL Server", "Историческая бизнес-логика, мед. карты, истории болезни")
+  Container(esb, "ESB", "Apache Camel", "Старые точечные интеграции")
+}
+
+Rel(operator, clinic_ui, "Использует")
+Rel(clinic_ui, ehr_svc, "REST/GraphQL")
+Rel(ehr_svc, clinic_db, "Читает/пишет")
+Rel(ehr_svc, broker, "Публикует события", "async")
+Rel(fintech_svc, fintech_db, "Читает/пишет")
+Rel(fintech_svc, broker, "Публикует события", "async")
+Rel(ai_svc, broker, "Публикует/подписывается", "async")
+Rel(ai_svc, ai_store, "Читает фичи/модели")
+Rel(broker, schema_registry, "Валидирует схему")
+Rel(acl, esb, "Совместимость на время миграции")
+Rel(acl, dwh, "Совместимость на время миграции")
+Rel(acl, broker, "Транслирует legacy-события", "async")
+Rel(ingestion, broker, "Подписывается на топики")
+Rel(ingestion, lakehouse, "Складывает данные (без мед. карт)")
+Rel(self_service, lakehouse, "Запросы аналитики")
+Rel(self_service, catalog, "Метаданные, права доступа")
+Rel(analyst, self_service, "Строит и получает отчёты")
+
+SHOW_LEGEND()
+@enduml

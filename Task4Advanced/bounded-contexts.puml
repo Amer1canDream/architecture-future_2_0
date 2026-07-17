@@ -1,0 +1,57 @@
+@startuml bounded-contexts
+title Bounded Contexts — «Будущее 2.0»
+
+skinparam packageStyle rectangle
+skinparam roundcorner 10
+
+package "Patient Care (Клиники)" as PC #E8F4FF {
+  [Регистрация пациента]
+  [Приём и расписание]
+  [Электронная мед. карта (EHR)]
+}
+
+package "AI Diagnostics (ИИ-сервисы)" as AI #FFF3E0 {
+  [Обработка исследований]
+  [Модель рекомендаций]
+}
+
+package "Fintech (Финтех)" as FT #E8FFE8 {
+  [Счета и платежи]
+  [Кредитование]
+  [Комплаенс/AML]
+}
+
+package "Partner Integration (Фарма/Оборудование)" as PI #F5E8FF {
+  [Поставки и взаиморасчёты]
+  [Телеметрия оборудования]
+}
+
+package "Data Platform (Витрина данных)" as DP #FFE8E8 {
+  [Каталог событий]
+  [Self-Service Reporting]
+}
+
+package "Legacy Bridge" as LB #EEEEEE {
+  [DWH]
+  [ESB (Camel)]
+}
+
+' Shared Kernel / Customer-Supplier / Anti-Corruption Layer отношения
+PC ..> AI : Customer-Supplier\n(события: "Пройдено исследование")
+PC ..> FT : Customer-Supplier\n(события: "Пациент зарегистрирован" → биллинг)
+FT ..> PI : Partnership\n(взаиморасчёты с фармой)
+PC ..> PI : Partnership\n(телеметрия оборудования)
+PC ..> DP : Published Language\n(обезличенные бизнес-события, БЕЗ мед.карт)
+FT ..> DP : Published Language\n(финансовые события)
+AI ..> DP : Published Language\n(метрики моделей)
+LB ..> PC : Anti-Corruption Layer
+LB ..> FT : Anti-Corruption Layer
+
+note bottom of DP
+  В Data Platform НЕ попадают:
+  мед. карты, истории болезни,
+  результаты диагностических исследований.
+  Только агрегированные/обезличенные события.
+end note
+
+@enduml
